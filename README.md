@@ -14,12 +14,36 @@ A voice habit coach for people with ADHD, and anyone who loses track of time. Bu
 4. **Get nudged with your own words.** "Squats felt heavy last time, so go lighter today. Ready?"
 5. **Talk back.** "I'm tired." It offers ten minutes at home, and that still counts.
 
-## Status
+## What works today
 
-Day 1: product and design. There is no app code yet, so there is nothing to run. Setup steps will be added with the first working version.
+The voice log. Tap the button and talk, and Boomerang saves what you did, notes what to bring up next time, and answers out loud. You can type instead. Logs are kept in your browser.
 
-See [PRD.md](PRD.md) for the full plan.
+Still to come: the drift nudge and talking back, streaks, and the finished design. See [PRD.md](PRD.md) for the full plan.
 
-## Planned stack
+## Run it
 
-Next.js, Tailwind, shadcn, Postgres and Vercel, with Sarvam for all AI and voice: Saaras, Sarvam 105B, Prism, Bulbul and Sarvam Translate.
+You need Node.js 22 or later and a [Sarvam API key](https://docs.sarvam.ai).
+
+```bash
+git clone https://github.com/raaghav03/boomerang.git
+cd boomerang
+npm install
+cp .env.example .env.local   # then add your key to SARVAM_API_KEY
+npm run dev
+```
+
+Open http://localhost:3000 and allow the microphone.
+
+## How Sarvam is used
+
+| Step | Sarvam product |
+|---|---|
+| Hears you | Saaras, `saaras:v4` |
+| Turns one messy sentence into separate logs and a note for next time | Sarvam 105B, `sarvam-105b-conversations` |
+| Replies out loud | Bulbul, `bulbul:v4-flash` |
+
+The code is in [lib/sarvam.ts](lib/sarvam.ts). Times and durations are worked out in plain code, not by the model.
+
+## Stack
+
+Next.js, Tailwind and shadcn are in place. Postgres, Vercel, Sarvam Prism and Sarvam Translate come next.
