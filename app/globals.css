@@ -7,9 +7,14 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-gabarito);
+  --color-paper: #f5f1e9;
+  --color-ink: #1d1512;
+  --color-soft: #6d625b;
+  --color-line: #e6dfd3;
+  --shadow-card: 0 1px 2px #4a2f1a0a, 0 10px 28px -14px #4a2f1a2e;
+  --shadow-float: 0 14px 34px -10px #1d151280;
+  --font-heading: var(--font-gabarito);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -128,3 +133,38 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  .press { @apply cursor-pointer transition-transform duration-150 outline-none select-none active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-[#3b6cf6]/60 disabled:pointer-events-none disabled:opacity-50; }
+  .field { @apply h-13 w-full rounded-2xl bg-paper px-4 text-lg text-ink outline-none focus-visible:ring-3 focus-visible:ring-ink; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * { animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .rise > :nth-child(2) { animation-delay: 50ms; }
+  .rise > :nth-child(3) { animation-delay: 100ms; }
+  .rise > :nth-child(4) { animation-delay: 150ms; }
+  .rise > :nth-child(n + 5) { animation-delay: 200ms; }
+  .sheet { animation: sheet 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+  .fade { animation: fade 300ms ease-out both; }
+  .drop { animation: drop 620ms cubic-bezier(0.2, 1.2, 0.3, 1) both; }
+  .pop { animation: pop 620ms cubic-bezier(0.2, 1.4, 0.35, 1) 1.35s both; }
+  .late > * { animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 1.6s both; }
+  .bob { animation: bob 4s ease-in-out infinite; }
+  .twinkle { animation: twinkle 3.5s ease-in-out infinite; }
+  .drift { animation: drift 26s ease-in-out infinite alternate; }
+  .flight { stroke-dasharray: 1; animation: flight 1.5s ease-out both; }
+  .think span { animation: think 1s ease-in-out infinite; }
+  .think span:nth-child(2) { animation-delay: 0.15s; }
+  .think span:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes sheet { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes drop { from { transform: translateY(-140%); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes flight { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes think { 50% { transform: translateY(-7px); } }
+@keyframes bob { 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes twinkle { 50% { opacity: 0.25; } }
+@keyframes drift { to { transform: translateX(34px); } }

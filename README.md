@@ -16,9 +16,14 @@ A voice habit coach for people with ADHD, and anyone who loses track of time. Bu
 
 ## What works today
 
-The voice log. Tap the button and talk, and Boomerang saves what you did, notes what to bring up next time, and answers out loud. You can type instead. Logs are kept in your browser.
+- **Talk:** say a new habit, something you did, or both at once. Boomerang saves it and notes what to bring up next time. You can type instead, and change or undo anything.
+- **Streaks:** see your week, a calendar and your best run for each habit. A tiny version on a hard day still counts.
+- **Nudge:** tap "I'm drifting", then talk back. If you're tired, it offers something smaller.
+- **Comebacks:** every return adds one, and the total never goes down.
 
-Still to come: the drift nudge and talking back, streaks, and the finished design. See [PRD.md](PRD.md) for the full plan.
+Habits and logs are kept in your browser.
+
+Still to come: noticing when you open a distracting app on your iPhone, and sending the nudge as a notification. See [PRD.md](PRD.md) for the full plan.
 
 ## Run it
 
@@ -40,7 +45,8 @@ Open http://localhost:3000 and allow the microphone.
 |---|---|
 | Hears you | Saaras, `saaras:v4` |
 | Turns one messy sentence into separate logs and a note for next time | Sarvam 105B, `sarvam-105b-conversations` |
-| Replies out loud | Bulbul, `bulbul:v4-flash` |
+| Holds the nudge conversation | Sarvam 105B, `sarvam-105b-conversations` |
+| Replies out loud, when you tap the speaker or talk back to a nudge | Bulbul, `bulbul:v4-flash` |
 
 The code is in [lib/sarvam.ts](lib/sarvam.ts). Times and durations are worked out in plain code, not by the model.
 
