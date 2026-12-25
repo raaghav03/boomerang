@@ -4,17 +4,18 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Settings2, Trash2 } from "lucide-react";
 import { addDays, best, colorOf, format, isOpen, mark, memory, nextUp, schedule, startOfWeek, streak, week, type Habit, type Log } from "@/lib/habits";
 import { today } from "@/lib/log";
-import { clearAll, loadExample, removeHabit, removeLog, toggleApp, type State } from "@/lib/store";
+import { clearAll, loadExample, removeHabit, removeLog, startFresh, toggleApp, type State } from "@/lib/store";
 import { Boomerang } from "./boomerang";
 import { HabitIcon, TalkButton, Week } from "./bits";
 import { Scene } from "./scene";
+import { NudgeSetup } from "./setup";
 import { EditHabit, EditLog } from "./edit";
 
 const scroll = "absolute inset-0 overflow-y-auto overscroll-contain";
 const page = `${scroll} px-5 pt-[max(1.5rem,env(safe-area-inset-top))]`;
 const sheet = "relative -mt-9 rounded-t-[36px] bg-paper px-5 pt-5";
 const round = "press grid size-12 shrink-0 place-items-center rounded-full bg-white/85 backdrop-blur";
-const dock = "pointer-events-none sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-paper from-55% to-transparent px-5 pt-10 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&>*]:pointer-events-auto";
+const dock = "pointer-events-none sticky bottom-0 -mx-5 mt-2 bg-gradient-to-t from-paper from-65% to-transparent px-5 pt-9 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&>*]:pointer-events-auto";
 
 export function Start({ onTalk }: { onTalk: () => void }) {
   return (
@@ -46,8 +47,8 @@ export function Today({ store, go, onTalk, onDrift }: { store: State; go: (to: s
           <button aria-label="Settings" className={round} onClick={() => go("settings")}><Settings2 className="size-5" /></button>
         </header>
         <div className="rise relative mt-1.5">
-          <p className="text-lg text-ink/80">{next ? `Next, ${next.name.toLowerCase() === next.name ? next.name : next.name[0].toLowerCase() + next.name.slice(1)}` : "That's everything"}</p>
-          <h1 className="mt-0.5 text-[2.35rem] leading-[1.03] font-extrabold tracking-tight text-balance">{note ?? (next ? next.minutes ? `${next.minutes} minutes, whenever you're ready` : "Whenever you're ready" : "The rest of the day is yours")}</h1>
+          <p className="text-lg text-ink/80">{next ? note ? `Next, ${next.name[0].toLowerCase()}${next.name.slice(1)}` : next.minutes ? `Next, ${next.minutes} minutes` : "Next" : "That's everything"}</p>
+          <h1 className="mt-0.5 text-[2.35rem] leading-[1.03] font-extrabold tracking-tight text-balance">{note ?? (next ? `${next.name}, whenever you're ready` : "The rest of the day is yours")}</h1>
         </div>
         <div className="absolute inset-x-0 bottom-9 flex items-center justify-center pr-3">
           <Boomerang mood="happy" ground total={comebacks} className="h-48 w-60 shrink-0" />
@@ -56,7 +57,7 @@ export function Today({ store, go, onTalk, onDrift }: { store: State; go: (to: s
       </div>
 
       <div className={sheet}>
-        {store.example && <p className="mb-3 flex items-center justify-between pl-2 text-soft">Example data <button className="press h-11 rounded-full px-3 font-semibold text-ink underline underline-offset-4" onClick={clearAll}>Start my own</button></p>}
+        {store.example && <p className="mb-3 flex items-center justify-between pl-2 text-soft">Example data <button className="press h-11 rounded-full px-3 font-semibold text-ink underline underline-offset-4" onClick={startFresh}>Start my own</button></p>}
         <ul className="rise space-y-3">
           {habits.map((habit) => {
             const count = streak(habit, logs);
@@ -194,6 +195,7 @@ const APPS = ["Instagram", "YouTube", "X", "TikTok", "Reddit", "Snapchat", "Game
 
 export function Settings({ store, go, onDrift }: { store: State; go: (to: string) => void; onDrift: () => void }) {
   const [sure, setSure] = useState(false);
+  const [failed, setFailed] = useState("");
   const card = "rounded-[32px] bg-white p-6 shadow-card";
   return (
     <div className={`${page} pb-8`}>
@@ -207,16 +209,14 @@ export function Settings({ store, go, onDrift }: { store: State; go: (to: string
             {APPS.map((app) => <button key={app} aria-pressed={store.apps.includes(app)} className={`press h-12 rounded-full px-5 text-lg font-semibold ${store.apps.includes(app) ? "bg-ink text-white" : "bg-paper"}`} onClick={() => toggleApp(app)}>{app}</button>)}
           </div>
         </section>
-        <section className={card}>
-          <h2 className="text-xl font-bold">Nudges</h2>
-          <p className="mt-1 text-soft">Nudges on your phone aren&apos;t ready yet. You can try one here to see how it feels.</p>
-          <button disabled={!store.habits.length} className="press mt-4 h-13 w-full rounded-full bg-ink text-lg font-semibold text-white" onClick={onDrift}>Try a nudge</button>
-        </section>
+        <NudgeSetup store={store} />
+        <button disabled={!store.habits.length} className="press h-14 w-full rounded-full bg-white text-lg font-semibold shadow-card" onClick={onDrift}>See what a nudge looks like</button>
         <section className={card}>
           <h2 className="text-xl font-bold">Your data</h2>
-          <p className="mt-1 text-soft">Habits and logs stay in this browser. What you say is sent to Sarvam to be understood.</p>
-          {sure ? <div className="mt-4 flex gap-2"><button className="press h-13 flex-1 rounded-full bg-paper text-lg font-semibold" onClick={() => setSure(false)}>Keep it</button><button className="press h-13 flex-1 rounded-full bg-[#b3261e] text-lg font-semibold text-white" onClick={() => { clearAll(); go(""); }}>Delete all</button></div>
+          <p className="mt-1 text-soft">Your habits and logs are kept on this device, with a copy on our server so nudges know what&apos;s next. What you say is sent to Sarvam to be understood.</p>
+          {sure ? <div className="mt-4 flex gap-2"><button className="press h-13 flex-1 rounded-full bg-paper text-lg font-semibold" onClick={() => setSure(false)}>Keep it</button><button className="press h-13 flex-1 rounded-full bg-[#b3261e] text-lg font-semibold text-white" onClick={() => clearAll().then(() => go(""), (cause: Error) => setFailed(cause.message))}>Delete all</button></div>
             : <button className="press mt-4 h-13 w-full rounded-full bg-paper text-lg font-semibold text-[#b3261e]" onClick={() => setSure(true)}>Delete everything</button>}
+          {failed && <p role="alert" className="mt-3 text-[#b3261e]">{failed}</p>}
         </section>
       </div>
     </div>

@@ -29,7 +29,7 @@ export function clear(root: THREE.Object3D) {
   });
 }
 
-export type Shape = "dumbbell" | "book" | "phone" | "drop" | "code" | "bulb" | "watch" | "note" | "palette" | "pencil" | "moon" | "bowl" | "heart" | "star";
+export type Shape = "dumbbell" | "book" | "phone" | "drop" | "code" | "bulb" | "watch" | "note" | "palette" | "pencil" | "moon" | "bowl" | "shoe" | "heart" | "star";
 
 const SHAPES: [RegExp, Shape][] = [
   [/gym|lift|workout|exercise|weights|push.?up|squat/i, "dumbbell"],
@@ -39,7 +39,8 @@ const SHAPES: [RegExp, Shape][] = [
   [/cod(e|ing)|dsa|program|leetcode/i, "code"],
   [/writ|journal|diary/i, "pencil"],
   [/study|learn|revis|homework|course/i, "bulb"],
-  [/run|walk|jog|steps|hike|cycl/i, "watch"],
+  [/run|walk|jog|steps|hike/i, "shoe"],
+  [/time|early|wake|focus|cycl/i, "watch"],
   [/guitar|piano|music|sing/i, "note"],
   [/draw|paint|\bart\b|sketch/i, "palette"],
   [/sleep|\bbed/i, "moon"],
@@ -129,6 +130,20 @@ function model(shape: Shape, color: string) {
       add(new THREE.SphereGeometry(0.14, 20, 16), CREAM, [-0.36, 0.62, 0.62]).scale.set(1, 1.5, 0.5);
       group.rotation.set(0.1, 0, -0.28);
       break;
+    case "shoe": {
+      const outline = new THREE.Shape();
+      outline.moveTo(-1.05, -0.4);
+      outline.lineTo(-1.08, 0.62);
+      outline.quadraticCurveTo(-0.75, 0.78, -0.35, 0.66);
+      outline.bezierCurveTo(-0.15, 0.2, 0.4, 0.14, 0.8, 0.02);
+      outline.bezierCurveTo(1.15, -0.06, 1.2, -0.3, 1.12, -0.4);
+      outline.closePath();
+      add(puffy(outline, 0.45, 0.14), color, [0, 0.12, 0]);
+      add(box(2.6, 0.32, 0.95, 0.15), CREAM, [0.03, -0.56, 0]);
+      for (const i of [0, 1, 2]) add(stick(0.07, 0.42), CREAM, [-0.12 + i * 0.27, 0.53 - i * 0.15, 0], [side, 0, 0]);
+      group.rotation.set(0.32, -0.55, 0.14);
+      break;
+    }
     case "watch":
       add(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 56), color, [0, -0.12, 0], [side, 0, 0]);
       add(new THREE.TorusGeometry(0.88, 0.17, 20, 60), color, [0, -0.12, 0.08]);

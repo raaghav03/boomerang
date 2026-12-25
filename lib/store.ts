@@ -1,15 +1,22 @@
 import { useSyncExternalStore } from "react";
+import { copyToServer, forget } from "./account";
 import { addDays, weekday, type Habit, type Log } from "./habits";
 import { today, type Entry, type NewHabit } from "./log";
+import type { Saved } from "./saved";
 
-export type State = { habits: Habit[]; logs: Log[]; comebacks: number; words: string[]; apps: string[]; example: boolean };
+export type State = { habits: Habit[]; logs: Log[]; comebacks: number; words: string[]; apps: string[]; wait: Saved["wait"]; example: boolean };
 
 const KEY = "boomerang";
-const EMPTY: State = { habits: [], logs: [], comebacks: 0, words: [], apps: ["Instagram", "YouTube"], example: false };
+const EMPTY: State = { habits: [], logs: [], comebacks: 0, words: [], apps: ["Instagram", "YouTube"], wait: 300, example: false };
 const listeners = new Set<() => void>();
 let state: State | null = null;
 
 const id = () => crypto.randomUUID();
+
+const read = () => (state ??= load());
+
+/** Sends anything the server missed last time. */
+export const sync = () => copyToServer(read, 0);
 
 function load(): State {
   try {
@@ -35,6 +42,7 @@ export function update(change: (current: State) => State) {
   state = change(state ?? load());
   localStorage.setItem(KEY, JSON.stringify(state));
   listeners.forEach((listener) => listener());
+  copyToServer(read);
 }
 
 /** Null until the browser has loaded what was saved. */
@@ -104,10 +112,21 @@ export const removeHabit = (habitId: string) => update((now) => ({ ...now, habit
 export const comeBack = () => update((now) => ({ ...now, comebacks: now.comebacks + 1 }));
 export const toggleApp = (app: string) => update((now) => ({ ...now, apps: now.apps.includes(app) ? now.apps.filter((a) => a !== app) : [...now.apps, app] }));
 
-export function clearAll() {
+export const setWait = (wait: Saved["wait"]) => update((now) => ({ ...now, wait }));
+
+/** Goes back to an empty app, but stays signed in so notifications keep working. */
+export function startFresh() {
   localStorage.removeItem("boomerang-logs");
   localStorage.removeItem("boomerang-words");
-  update(() => EMPTY);
+  update((now) => ({ ...EMPTY, wait: now.wait, apps: now.apps }));
+}
+
+/** Deletes everything, here and on the server. */
+export async function clearAll() {
+  await forget();
+  for (const key of ["boomerang", "boomerang-logs", "boomerang-words"]) localStorage.removeItem(key);
+  state = EMPTY;
+  listeners.forEach((listener) => listener());
 }
 
 /** A made-up month, so anyone can see the app in use without waiting for one. */

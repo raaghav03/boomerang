@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { NudgeResult } from "@/lib/log";
+import { charge } from "@/lib/people";
 import { nudge, transcribe } from "@/lib/sarvam";
 
 const Context = z.object({
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
   if (audio instanceof File && audio.size > 4_000_000) return fail("That recording is too long.", 413);
 
   try {
+    const stop = await charge(request, audio instanceof File ? 30 : 8);
+    if (stop) return stop;
     let said: string | null = null;
     if (audio instanceof File || typeof text === "string") {
       said = audio instanceof File ? await transcribe(audio, [context.habit]) : String(text).trim().slice(0, 280);

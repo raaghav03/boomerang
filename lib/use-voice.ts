@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { call } from "./account";
 
 const MAX_SECONDS = 28;
 
@@ -82,7 +83,7 @@ let player: HTMLAudioElement | null = null;
 export async function say(text: string) {
   let audio = spoken.get(text);
   if (!audio) {
-    const response = await fetch("/api/speak", { method: "POST", body: JSON.stringify({ text }) });
+    const response = await call("/api/speak", { method: "POST", body: JSON.stringify({ text }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     audio = data.audio as string;
@@ -101,7 +102,7 @@ export async function post<T>(url: string, fields: Record<string, string | File>
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
   let response: Response;
   try {
-    response = await fetch(url, { method: "POST", body: form });
+    response = await call(url, { method: "POST", body: form });
   } catch {
     throw new Error("You seem to be offline. Try again in a moment.");
   }

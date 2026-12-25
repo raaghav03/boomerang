@@ -36,9 +36,8 @@ function withMinutes(entry: Entry): Entry {
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /** Today as YYYY-MM-DD. A day ends at 3am, so late nights count for the day they belong to. */
-export function today(now = new Date()) {
-  const day = new Date(now.getTime() - 3 * 3_600_000);
-  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+export function today(now = new Date(), timeZone?: string) {
+  return new Date(now.getTime() - 3 * 3_600_000).toLocaleDateString("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
 /** Turns "tomorrow", "friday", "in 3 days" or a date into YYYY-MM-DD. The model only repeats what was said. */

@@ -67,8 +67,7 @@ export function best(habit: Habit, logs: Log[]) {
 }
 
 /** Whether a habit still needs doing today. */
-export function isOpen(habit: Habit, logs: Log[]) {
-  const day = today();
+export function isOpen(habit: Habit, logs: Log[], day = today()) {
   if (logs.some((log) => log.habitId === habit.id && log.day === day)) return false;
   return habit.perWeek ? inWeek(habit, logs, day) < habit.perWeek : habit.days.includes(weekday(day));
 }
@@ -80,16 +79,19 @@ export function week(habit: Habit, logs: Log[]) {
 }
 
 /** The note from the latest log that is ready to come back. */
-export function memory(habit: Habit, logs: Log[]) {
-  const latest = logsOf(habit, logs).filter((log) => log.day < today() || log.due === today()).sort((a, b) => b.day.localeCompare(a.day))[0];
-  return latest?.remember && (!latest.due || latest.due <= today()) ? latest.remember : null;
+export function memory(habit: Habit, logs: Log[], day = today()) {
+  const latest = logsOf(habit, logs).filter((log) => log.day < day || log.due === day).sort((a, b) => b.day.localeCompare(a.day))[0];
+  return latest?.remember && (!latest.due || latest.due <= day) ? latest.remember : null;
 }
 
 /** The one thing to do next: something with a note waiting comes first. */
-export function nextUp(habits: Habit[], logs: Log[]) {
-  const open = habits.filter((habit) => isOpen(habit, logs));
-  return open.find((habit) => memory(habit, logs)) ?? open[0] ?? null;
+export function nextUp(habits: Habit[], logs: Log[], day = today()) {
+  const open = habits.filter((habit) => isOpen(habit, logs, day));
+  return open.find((habit) => memory(habit, logs, day)) ?? open[0] ?? null;
 }
+
+/** What the notification says. */
+export const nudgeLine = (habit: Habit, note: string | null, app: string) => `${app} can wait. ${note ? `${habit.name}: ${note[0].toLowerCase()}${note.slice(1)}?` : `${habit.name} is next.`}`;
 
 const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export function schedule(habit: NewHabit) {

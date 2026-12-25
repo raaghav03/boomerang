@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Mic, Send, Square, X } from "lucide-react";
-import { memory, type Habit, type Log } from "@/lib/habits";
+import { memory, nudgeLine, type Habit, type Log } from "@/lib/habits";
 import type { NudgeAction, NudgeResult } from "@/lib/log";
 import { comeBack } from "@/lib/store";
 import { hush, post, say, useRecorder } from "@/lib/use-voice";
@@ -19,7 +19,7 @@ export function Notification({ habit, app, note, onOpen, onDismiss }: { habit: H
       <button aria-label="Dismiss" className="fade absolute inset-0 bg-ink/30 backdrop-blur-sm" onClick={onDismiss} />
       <button autoFocus onClick={onOpen} className="drop press absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-3 rounded-[28px] bg-white/95 p-4 text-left shadow-float">
         <span aria-hidden className="grid size-13 shrink-0 place-items-center rounded-2xl bg-[#ff5a1f]"><svg viewBox="0 0 240 190" className="w-9"><path d="M38 152 Q70 40 120 40 Q170 40 202 152" fill="none" stroke="#fff" strokeWidth="50" strokeLinecap="round" /></svg></span>
-        <span className="min-w-0"><span className="flex justify-between gap-2 text-soft"><span>Boomerang</span><span>now</span></span><span className="block text-lg leading-snug font-semibold">{app} can wait. {note ? `${habit.name}: ${note.toLowerCase()}?` : `${habit.name} is waiting.`}</span></span>
+        <span className="min-w-0"><span className="flex justify-between gap-2 text-soft"><span>Boomerang</span><span>now</span></span><span className="block text-lg leading-snug font-semibold">{nudgeLine(habit, note, app)}</span></span>
       </button>
     </div>
   );

@@ -4,7 +4,7 @@
 
 A voice habit coach for people with ADHD, and anyone who loses track of time. Built solo for the Sarvam Year-End Hackathon.
 
-![Sketch of the main screen and the nudge](sketch.png)
+![Boomerang: start, today, a habit, talking, a nudge and a comeback](screens.png)
 
 ## How it works
 
@@ -21,23 +21,28 @@ A voice habit coach for people with ADHD, and anyone who loses track of time. Bu
 - **Nudge:** tap "I'm drifting", then talk back. If you're tired, it offers something smaller.
 - **Comebacks:** every return adds one, and the total never goes down.
 
-Habits and logs are kept in your browser.
+- **It calls you back by itself:** your iPhone tells Boomerang when you open a distracting app. If you're still there after a few minutes, you get a notification. At most three a day, and only if something is left to do.
 
-Still to come: noticing when you open a distracting app on your iPhone, and sending the nudge as a notification. See [PRD.md](PRD.md) for the full plan.
+There is no sign-up. Each device gets its own secret key, and habits are kept on the device with a copy on the server so nudges know what's next. "Delete everything" in Settings removes both.
+
+See [PRD.md](PRD.md) for the full plan.
 
 ## Run it
 
-You need Node.js 22 or later and a [Sarvam API key](https://docs.sarvam.ai).
+You need Node.js 22 or later, a [Sarvam API key](https://docs.sarvam.ai) and a free [Neon](https://neon.com) Postgres database.
 
 ```bash
 git clone https://github.com/raaghav03/boomerang.git
 cd boomerang
 npm install
-cp .env.example .env.local   # then add your key to SARVAM_API_KEY
+cp .env.example .env.local   # then fill in SARVAM_API_KEY and DATABASE_URL
+npm run db:migrate           # creates the tables
 npm run dev
 ```
 
-Open http://localhost:3000 and allow the microphone.
+Open http://localhost:3000, allow the microphone, and tap "See an example first" to look around.
+
+To get nudges on an iPhone, the app has to be online: deploy it to Vercel, add it to your Home Screen, then follow the three steps in Settings.
 
 ## How Sarvam is used
 
@@ -52,4 +57,4 @@ The code is in [lib/sarvam.ts](lib/sarvam.ts). Times and durations are worked ou
 
 ## Stack
 
-Next.js, Tailwind and shadcn are in place. Postgres, Vercel, Sarvam Prism and Sarvam Translate come next.
+Next.js, Tailwind, shadcn and Three.js for the app. Neon Postgres with Drizzle for data. Vercel for hosting, and Vercel Workflow for the wait before a nudge. Sarvam Prism and Sarvam Translate come next.

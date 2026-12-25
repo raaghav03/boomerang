@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { memory, nextUp, type Habit } from "@/lib/habits";
-import { useStore } from "@/lib/store";
+import { sync, useStore } from "@/lib/store";
 import { Nudge, Notification } from "./nudge";
 import { HabitScreen, Settings, Start, Today } from "./screens";
 import { Talk } from "./talk";
@@ -23,6 +23,15 @@ export function App() {
   const [screen, go] = useScreen();
   const [talking, setTalking] = useState(false);
   const [drift, setDrift] = useState<{ habit: Habit; app: string; open: boolean } | null>(null);
+  useEffect(() => {
+    sync();
+    // A nudge tapped while the app is already open.
+    const heard = (event: MessageEvent) => {
+      if (event.data === "nudge") location.hash = "nudge";
+    };
+    navigator.serviceWorker?.addEventListener("message", heard);
+    return () => navigator.serviceWorker?.removeEventListener("message", heard);
+  }, []);
   if (!store) return null;
 
   const talk = () => setTalking(true);
@@ -31,7 +40,10 @@ export function App() {
     if (habit) setDrift({ habit, app: store.apps[0] ?? "Your phone", open: false });
   };
   const habit = store.habits.find((item) => `habit/${item.id}` === decodeURIComponent(screen));
-  const covered = talking || !!drift;
+  // Opened from a notification, so go straight to the nudge.
+  const called = screen === "nudge" && !drift ? (nextUp(store.habits, store.logs) ?? store.habits[0]) : undefined;
+  const nudge = drift ?? (called && { habit: called, app: store.apps.length === 1 ? store.apps[0] : "Scrolling", open: true });
+  const covered = talking || !!nudge;
 
   return (
     <>
@@ -42,9 +54,9 @@ export function App() {
           : <Start onTalk={talk} />}
       </div>
       {talking && <Talk first={!store.habits.length} onClose={() => setTalking(false)} />}
-      {drift && (drift.open
-        ? <Nudge habit={drift.habit} logs={store.logs} app={drift.app} comebacks={store.comebacks} onClose={() => { setDrift(null); go(""); }} />
-        : <Notification habit={drift.habit} app={drift.app} note={memory(drift.habit, store.logs)} onOpen={() => setDrift({ ...drift, open: true })} onDismiss={() => setDrift(null)} />)}
+      {nudge && (nudge.open
+        ? <Nudge habit={nudge.habit} logs={store.logs} app={nudge.app} comebacks={store.comebacks} onClose={() => { setDrift(null); go(""); }} />
+        : <Notification habit={nudge.habit} app={nudge.app} note={memory(nudge.habit, store.logs)} onOpen={() => setDrift({ ...nudge, open: true })} onDismiss={() => setDrift(null)} />)}
     </>
   );
 }

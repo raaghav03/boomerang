@@ -1,4 +1,5 @@
 import { today, toDate, type TalkResult } from "@/lib/log";
+import { charge } from "@/lib/people";
 import { transcribe, understand } from "@/lib/sarvam";
 
 const MAX_AUDIO = 4_000_000;
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
   if (typeof text === "string" && text.length > 1000) return fail("That's a bit long. Try a shorter version.", 413);
 
   try {
+    const stop = await charge(request, audio instanceof File ? 30 : 8);
+    if (stop) return stop;
     const habits = readList(form.get("habits"));
     const words = [...new Set([...readList(form.get("words")), ...habits])].slice(0, 50);
     const said = audio instanceof File ? await transcribe(audio, words) : String(text ?? "").trim();
