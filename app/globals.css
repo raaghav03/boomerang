@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-gabarito);
+  --font-sans: var(--font-gabarito), var(--font-hindi), var(--font-gujarati), var(--font-odia), var(--font-malayalam), var(--font-bengali), var(--font-punjabi), var(--font-kannada), var(--font-telugu), var(--font-tamil);
   --color-paper: #f5f1e9;
   --color-ink: #1d1512;
   --color-soft: #6d625b;
@@ -138,6 +138,11 @@
   .press { @apply cursor-pointer transition-transform duration-150 outline-none select-none active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-[#3b6cf6]/60 disabled:pointer-events-none disabled:opacity-50; }
   .field { @apply h-13 w-full rounded-2xl bg-paper px-4 text-lg text-ink outline-none focus-visible:ring-3 focus-visible:ring-ink; }
 }
+
+/* Indian scripts have marks above and below the letters, so they need more room than English. */
+html:not([lang="en"]) :is(h1, h2, p[class*="leading-"]):not(.tabular-nums) { line-height: 1.28; letter-spacing: 0; }
+html:not([lang="en"]) h1 { font-size: 2rem; }
+html:not([lang="en"]) button { line-height: 1.15; }
 
 @media (prefers-reduced-motion: no-preference) {
   .rise > * { animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { memory, nextUp, type Habit } from "@/lib/habits";
 import { sync, useStore } from "@/lib/store";
+import { language, loadWords, t } from "@/lib/words";
 import { Nudge, Notification } from "./nudge";
 import { HabitScreen, Settings, Start, Today } from "./screens";
 import { Talk } from "./talk";
@@ -32,17 +33,23 @@ export function App() {
     navigator.serviceWorker?.addEventListener("message", heard);
     return () => navigator.serviceWorker?.removeEventListener("message", heard);
   }, []);
+  const [, setLoaded] = useState("en");
+  const wanted = store?.language;
+  useEffect(() => {
+    // If a language can't be loaded, the app still opens in English.
+    if (wanted && wanted !== language()) loadWords(wanted).then(() => setLoaded(wanted), () => setLoaded("failed"));
+  }, [wanted]);
   if (!store) return null;
 
   const talk = () => setTalking(true);
   const start = () => {
     const habit = nextUp(store.habits, store.logs) ?? store.habits[0];
-    if (habit) setDrift({ habit, app: store.apps[0] ?? "Your phone", open: false });
+    if (habit) setDrift({ habit, app: store.apps[0] ? t(store.apps[0]) : t("Your phone"), open: false });
   };
   const habit = store.habits.find((item) => `habit/${item.id}` === decodeURIComponent(screen));
   // Opened from a notification, so go straight to the nudge.
   const called = screen === "nudge" && !drift ? (nextUp(store.habits, store.logs) ?? store.habits[0]) : undefined;
-  const nudge = drift ?? (called && { habit: called, app: store.apps.length === 1 ? store.apps[0] : "Scrolling", open: true });
+  const nudge = drift ?? (called && { habit: called, app: store.apps.length === 1 ? t(store.apps[0]) : t("Scrolling"), open: true });
   const covered = talking || !!nudge;
 
   return (

@@ -1,4 +1,5 @@
 import type { State } from "./store";
+import { t } from "./words";
 
 type Account = { key: string; driftKey: string };
 const KEY = "boomerang-account";
@@ -23,7 +24,7 @@ function join(): Promise<Account> {
   if (known) return Promise.resolve(known);
   joining ??= fetch("/api/me", { method: "POST", body: JSON.stringify({ saved: current(), timezone: zone() }) })
     .then(async (response) => {
-      if (!response.ok) throw new Error("I couldn't connect. Try again in a moment.");
+      if (!response.ok) throw new Error(t("I couldn't connect. Try again in a moment."));
       const made: Account = await response.json();
       localStorage.setItem(KEY, JSON.stringify(made));
       return made;
@@ -56,7 +57,7 @@ export async function forget() {
   const known = account();
   if (known) {
     const response = await fetch("/api/me", { method: "DELETE", headers: { authorization: `Bearer ${known.key}` } });
-    if (!response.ok) throw new Error("I couldn't delete it just now. Try again?");
+    if (!response.ok) throw new Error(t("I couldn't delete it just now. Try again?"));
   }
   localStorage.removeItem(KEY);
 }
@@ -66,10 +67,10 @@ export const notifySupport = () => (!canNotify() ? "unsupported" : Notification.
 
 /** Asks for permission, then sends a first notification. Must run from a tap. */
 export async function allowNotifications(publicKey: string) {
-  if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are off for Boomerang. You can allow them in your phone's settings.");
+  if ((await Notification.requestPermission()) !== "granted") throw new Error(t("Notifications are off for Boomerang. You can allow them in your phone's settings."));
   await navigator.serviceWorker.register("/sw.js");
   const worker = await navigator.serviceWorker.ready;
   const subscription = (await worker.pushManager.getSubscription()) ?? (await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
   const response = await call("/api/push", { method: "POST", body: JSON.stringify(subscription) });
-  if (!response.ok) throw new Error((await response.json()).error);
+  if (!response.ok) throw new Error(t((await response.json()).error));
 }

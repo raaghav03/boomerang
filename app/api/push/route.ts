@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { people } from "@/db/schema";
+import { wordsFor } from "@/lang";
+import { fill } from "@/lib/languages";
 import { whoIs } from "@/lib/people";
 import { push } from "@/lib/push";
 
@@ -15,9 +17,10 @@ export async function POST(request: Request) {
   if (!person) return Response.json({ error: "I don't know this device." }, { status: 401 });
   const subscription = Subscription.safeParse(await request.json().catch(() => null));
   if (!subscription.success) return Response.json({ error: "This browser's notifications aren't supported." }, { status: 400 });
+  const t = (text: string) => fill(wordsFor(person.saved.language), text);
   try {
     await db().update(people).set({ push: subscription.data }).where(eq(people.id, person.id));
-    if (!(await push(person.id, subscription.data, { title: "Boomerang", body: "I can reach you here. Tap to see a nudge." }))) throw new Error("The device refused it");
+    if (!(await push(person.id, subscription.data, { title: "Boomerang", body: t("I can reach you here. Tap to see a nudge.") }))) throw new Error("The device refused it");
     return Response.json({ ok: true });
   } catch (error) {
     console.error("Notification failed", error);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { call } from "./account";
+import { language, t } from "./words";
 
 const MAX_SECONDS = 28;
 
@@ -83,9 +84,9 @@ let player: HTMLAudioElement | null = null;
 export async function say(text: string) {
   let audio = spoken.get(text);
   if (!audio) {
-    const response = await call("/api/speak", { method: "POST", body: JSON.stringify({ text }) });
+    const response = await call("/api/speak", { method: "POST", body: JSON.stringify({ text, language: language() }) });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    if (!response.ok) throw new Error(t(data.error));
     audio = data.audio as string;
     spoken.set(text, audio);
   }
@@ -104,9 +105,9 @@ export async function post<T>(url: string, fields: Record<string, string | File>
   try {
     response = await call(url, { method: "POST", body: form });
   } catch {
-    throw new Error("You seem to be offline. Try again in a moment.");
+    throw new Error(t("You seem to be offline. Try again in a moment."));
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again?");
+  if (!response.ok) throw new Error(t(data.error ?? "Something went wrong. Try again?"));
   return data as T;
 }

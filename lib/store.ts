@@ -2,12 +2,14 @@ import { useSyncExternalStore } from "react";
 import { copyToServer, forget } from "./account";
 import { addDays, weekday, type Habit, type Log } from "./habits";
 import { today, type Entry, type NewHabit } from "./log";
+import type { Language } from "./languages";
 import type { Saved } from "./saved";
+import { later, loadWords, t } from "./words";
 
-export type State = { habits: Habit[]; logs: Log[]; comebacks: number; words: string[]; apps: string[]; wait: Saved["wait"]; example: boolean };
+export type State = { habits: Habit[]; logs: Log[]; comebacks: number; words: string[]; apps: string[]; wait: Saved["wait"]; language: Language; example: boolean };
 
 const KEY = "boomerang";
-const EMPTY: State = { habits: [], logs: [], comebacks: 0, words: [], apps: ["Instagram", "YouTube"], wait: 300, example: false };
+const EMPTY: State = { habits: [], logs: [], comebacks: 0, words: [], apps: ["Instagram", "YouTube"], wait: 300, language: "en", example: false };
 const listeners = new Set<() => void>();
 let state: State | null = null;
 
@@ -71,7 +73,7 @@ function addEntries(current: State, entries: Entry[], day: string) {
   const logs: Log[] = [];
   for (const entry of entries) {
     let habit = current.habits.find((h) => same(h.name, entry.habit));
-    if (!habit) ({ state: current, habit } = addHabit(current, { name: entry.habit, days: [], perWeek: null, minutes: null, tiny: "Two minutes" }, day));
+    if (!habit) ({ state: current, habit } = addHabit(current, { name: entry.habit, days: [], perWeek: null, minutes: null, tiny: t("Two minutes"), english: entry.english }, day));
     logs.push({ ...entry, id: id(), habitId: habit.id, day });
   }
   return { state: { ...current, logs: [...logs, ...current.logs] }, logs };
@@ -112,20 +114,26 @@ export const removeHabit = (habitId: string) => update((now) => ({ ...now, habit
 export const comeBack = () => update((now) => ({ ...now, comebacks: now.comebacks + 1 }));
 export const toggleApp = (app: string) => update((now) => ({ ...now, apps: now.apps.includes(app) ? now.apps.filter((a) => a !== app) : [...now.apps, app] }));
 
+/** Loads the words first, so the screen never flashes half translated. */
+export async function setLanguage(language: Language) {
+  await loadWords(language);
+  update((now) => ({ ...now, language }));
+}
+
 export const setWait = (wait: Saved["wait"]) => update((now) => ({ ...now, wait }));
 
 /** Goes back to an empty app, but stays signed in so notifications keep working. */
 export function startFresh() {
   localStorage.removeItem("boomerang-logs");
   localStorage.removeItem("boomerang-words");
-  update((now) => ({ ...EMPTY, wait: now.wait, apps: now.apps }));
+  update((now) => ({ ...EMPTY, wait: now.wait, apps: now.apps, language: now.language }));
 }
 
 /** Deletes everything, here and on the server. */
 export async function clearAll() {
   await forget();
   for (const key of ["boomerang", "boomerang-logs", "boomerang-words"]) localStorage.removeItem(key);
-  state = EMPTY;
+  state = { ...EMPTY, language: state?.language ?? "en" };
   listeners.forEach((listener) => listener());
 }
 
@@ -134,24 +142,24 @@ export function loadExample() {
   const now = today();
   const created = addDays(now, -34);
   const every = [0, 1, 2, 3, 4, 5, 6];
-  const habit = (name: string, color: number, plan: Partial<NewHabit>): Habit => ({ id: name, name, color, created, days: [], perWeek: null, minutes: null, tiny: "", ...plan });
+  const habit = (name: string, color: number, plan: Partial<NewHabit>): Habit => ({ id: name, name: t(name), english: name, color, created, days: [], perWeek: null, minutes: null, tiny: "", ...plan });
   const habits = [
-    habit("Gym", 0, { perWeek: 4, minutes: 40, tiny: "Ten minutes at home" }),
-    habit("Read", 1, { days: every, tiny: "One page" }),
-    habit("Call family", 2, { days: every, tiny: "A two-minute call" }),
-    habit("Study", 3, { days: [1, 2, 3, 4, 5], minutes: 60, tiny: "One question" }),
+    habit(later("Gym"), 0, { perWeek: 4, minutes: 40, tiny: t("Ten minutes at home") }),
+    habit(later("Read"), 1, { days: every, tiny: t("One page") }),
+    habit(later("Call family"), 2, { days: every, tiny: t("A two-minute call") }),
+    habit(later("Study"), 3, { days: [1, 2, 3, 4, 5], minutes: 60, tiny: t("One question") }),
   ];
   const logs: Log[] = [];
   const add = (habitId: string, ago: number, entry: Partial<Entry> = {}) =>
-    logs.push({ id: id(), habitId, habit: habitId, day: addDays(now, -ago), start: null, end: null, minutes: null, detail: null, difficulty: null, remember: null, due: null, ...entry });
-  add("Call family", 0, { detail: "Mum and dad" });
-  add("Gym", 1, { minutes: 40, detail: "Legs, squats were too heavy", difficulty: "hard", remember: "Go lighter on squats" });
-  add("Study", 1, { minutes: 90, detail: "DSA, two questions", difficulty: "hard", remember: "Revise the two DSA questions" });
-  add("Read", 1, { detail: "12 pages", remember: "Pick up at the good bit" });
+    logs.push({ id: id(), habitId, habit: t(habitId), day: addDays(now, -ago), start: null, end: null, minutes: null, detail: null, difficulty: null, remember: null, due: null, ...entry });
+  add("Call family", 0, { detail: t("Mum and dad") });
+  add("Gym", 1, { minutes: 40, detail: t("Legs, squats were too heavy"), difficulty: "hard", remember: t("Go lighter on squats") });
+  add("Study", 1, { minutes: 90, detail: t("DSA, two questions"), difficulty: "hard", remember: t("Revise the two DSA questions") });
+  add("Read", 1, { detail: t("{count} pages", { count: 12 }), remember: t("Pick up at the good bit") });
   for (let ago = 2; ago <= 34; ago++) {
     const day = weekday(addDays(now, -ago));
-    if ([1, 3, 5, 6].includes(day)) add("Gym", ago, { minutes: ago % 9 === 0 ? 10 : 45, detail: ["Push", "Pull", "Legs"][ago % 3] });
-    if (![9, 17, 18, 27].includes(ago)) add("Read", ago, { detail: `${6 + (ago % 9)} pages` });
+    if ([1, 3, 5, 6].includes(day)) add("Gym", ago, { minutes: ago % 9 === 0 ? 10 : 45, detail: [t("Push"), t("Pull"), t("Legs")][ago % 3] });
+    if (![9, 17, 18, 27].includes(ago)) add("Read", ago, { detail: t("{count} pages", { count: 6 + (ago % 9) }) });
     if (![13, 24].includes(ago)) add("Call family", ago);
     if (day > 0 && day < 6 && ![8, 15, 22].includes(ago)) add("Study", ago, { minutes: ago % 6 === 0 ? 20 : 75, detail: "DSA" });
   }

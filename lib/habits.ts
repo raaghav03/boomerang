@@ -1,3 +1,5 @@
+import { locale } from "./languages";
+import { language, t } from "./words";
 import { today, type Entry, type NewHabit } from "./log";
 
 export type Habit = NewHabit & { id: string; color: number; created: string };
@@ -18,7 +20,7 @@ const at = (day: string) => new Date(`${day}T00:00:00Z`);
 export const addDays = (day: string, count: number) => new Date(at(day).getTime() + count * 86_400_000).toISOString().slice(0, 10);
 export const weekday = (day: string) => at(day).getUTCDay();
 export const startOfWeek = (day: string) => addDays(day, -((weekday(day) + 6) % 7));
-export const format = (day: string, options: Intl.DateTimeFormatOptions) => at(day).toLocaleDateString("en", { ...options, timeZone: "UTC" });
+export const format = (day: string, options: Intl.DateTimeFormatOptions) => at(day).toLocaleDateString(language() === "en" ? "en" : locale(language()), { ...options, timeZone: "UTC" });
 
 const logsOf = (habit: Habit, logs: Log[]) => logs.filter((log) => log.habitId === habit.id);
 const inWeek = (habit: Habit, logs: Log[], day: string) => {
@@ -91,13 +93,13 @@ export function nextUp(habits: Habit[], logs: Log[], day = today()) {
 }
 
 /** What the notification says. */
-export const nudgeLine = (habit: Habit, note: string | null, app: string) => `${app} can wait. ${note ? `${habit.name}: ${note[0].toLowerCase()}${note.slice(1)}?` : `${habit.name} is next.`}`;
+export const nudgeLine = (habit: Habit, note: string | null, app: string, say: typeof t) =>
+  note ? say("{app} can wait. {name}: {note}?", { app, name: habit.name, note: `${note[0].toLowerCase()}${note.slice(1)}` }) : say("{app} can wait. {name} is next.", { app, name: habit.name });
 
-const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export function schedule(habit: NewHabit) {
-  if (habit.perWeek) return habit.perWeek === 1 ? "Once a week" : `${habit.perWeek} times a week`;
-  if (habit.days.length === 7) return "Every day";
-  if (!habit.days.length) return "Whenever you like";
-  if (habit.days.join() === "1,2,3,4,5") return "Weekdays";
-  return [...habit.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((day) => SHORT[day]).join(", ");
+  if (habit.perWeek) return habit.perWeek === 1 ? t("Once a week") : t("{count} times a week", { count: habit.perWeek });
+  if (habit.days.length === 7) return t("Every day");
+  if (!habit.days.length) return t("Whenever you like");
+  if (habit.days.join() === "1,2,3,4,5") return t("Weekdays");
+  return [...habit.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((day) => format(addDays("2023-12-31", day), { weekday: "short" })).join(", ");
 }

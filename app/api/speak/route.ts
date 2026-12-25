@@ -1,3 +1,4 @@
+import { toLanguage } from "@/lib/languages";
 import { charge } from "@/lib/people";
 import { speak } from "@/lib/sarvam";
 
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const stop = await charge(request, Math.ceil(text.length * 0.2));
     if (stop) return stop;
-    const audio = await speak(text);
+    const audio = await speak(text, toLanguage(body.language));
     if (!audio) throw new Error("Sarvam returned no audio");
     return Response.json({ audio });
   } catch (error) {

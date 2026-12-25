@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { CODES } from "@/lib/languages";
 import type { NudgeResult } from "@/lib/log";
 import { charge } from "@/lib/people";
 import { nudge, transcribe } from "@/lib/sarvam";
 
 const Context = z.object({
+  language: z.enum(CODES).default("en"),
   habit: z.string().min(1).max(40),
   tiny: z.string().max(120),
   note: z.string().max(120).nullable(),
@@ -30,7 +32,7 @@ export async function POST(request: Request) {
     if (stop) return stop;
     let said: string | null = null;
     if (audio instanceof File || typeof text === "string") {
-      said = audio instanceof File ? await transcribe(audio, [context.habit]) : String(text).trim().slice(0, 280);
+      said = audio instanceof File ? await transcribe(audio, [context.habit], context.language) : String(text).trim().slice(0, 280);
       if (!said) return fail("I didn't catch that. Try again?", 422);
       context.chat.push(`Them: ${said.slice(0, 280)}`);
     }

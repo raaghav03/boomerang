@@ -1,4 +1,5 @@
 import { SarvamAIClient } from "sarvamai";
+import { LANGUAGES, type Language } from "./languages";
 import { readNudge, readTalk, type Entry, type TalkResult } from "./log";
 
 function client() {
@@ -8,8 +9,8 @@ function client() {
 }
 
 /** Saaras: speech to text. "words" are names and terms it should listen for. */
-export async function transcribe(audio: File, words: string[]) {
-  const result = await client().speechToText.transcribe({ file: audio, model: "saaras:v4", mode: "transcribe", ...(words.length ? { keyterms: words } : {}) });
+export async function transcribe(audio: File, words: string[], language: Language) {
+  const result = await client().speechToText.transcribe({ file: audio, model: "saaras:v4", mode: "transcribe", ...(language === "en" ? {} : { language_code: `${language}-IN` as const }), ...(words.length ? { keyterms: words } : {}) });
   return result.transcript.trim();
 }
 
@@ -28,7 +29,7 @@ Answer only with JSON shaped like the examples.
 
 type Answer = {
   entries?: (Omit<Entry, "due"> & { when: string | null })[];
-  new_habits?: { name: string; days: string[] | null; per_week: number | null; minutes: number | null; tiny: string }[];
+  new_habits?: { name: string; days: string[] | null; per_week: number | null; minutes: number | null; tiny: string; english?: string }[];
   reply: string;
 };
 const example = (said: string, { entries = [], new_habits = [], reply }: Answer) => [
@@ -67,6 +68,21 @@ const EXAMPLES = [
   ...example("going to paint tomorrow", { reply: "Painting tomorrow sounds great. Tell me how it goes." }),
 ];
 
+/** English examples pull the answer towards English, so Hindi gets its own. */
+const HINDI_EXAMPLES = [
+  ...example("आज आधा घंटा तैराकी की, सांस फूल रही थी, रविवार को सांस पर ध्यान देना है", {
+    entries: [{ ...blank, habit: "तैराकी", english: "Swim", minutes: 30, detail: "सांस फूल रही थी", difficulty: "hard", remember: "सांस पर ध्यान देना है", when: "sunday" }],
+    reply: "आधा घंटा पानी में, बहुत बढ़िया। सांस भी धीरे-धीरे सध जाएगी।",
+  }),
+  ...example("रोज़ रात को डायरी लिखनी है और हफ्ते में दो बार योग करना है", {
+    new_habits: [
+      { name: "डायरी लिखना", english: "Journal", days: ["every day"], per_week: null, minutes: null, tiny: "एक लाइन" },
+      { name: "योग", english: "Yoga", days: null, per_week: 2, minutes: null, tiny: "दो मिनट की स्ट्रेचिंग" },
+    ],
+    reply: "डायरी और योग, क्या बढ़िया जोड़ी है। दोनों पर साथ में लौटेंगे।",
+  }),
+];
+
 type Message = { role: "system" | "user" | "assistant"; content: string };
 
 /**
@@ -87,10 +103,15 @@ async function ask<T>(messages: Message[], read: (content: unknown) => T | null,
   throw new Error("Sarvam did not return a usable answer");
 }
 
+const inLanguage = (language: Language) => `everyday ${LANGUAGES[language].name}, in its own script, the way a friend talks. Keep English words people normally use, such as gym. Avoid verb forms that assume a man or a woman`;
+const talkIn = (language: Language) => language === "en" ? "" : `
+They use Boomerang in ${LANGUAGES[language].name}. The examples are in English, but write "reply", "detail", "remember", "tiny" and new habit names in ${inLanguage(language)}. "days", "when" and "difficulty" stay in English, exactly as described above.
+Add "english" to every entry and new habit: its name in plain English, such as "Read" or "Gym".`;
+
 /** A messy sentence to logs and new habits. */
-export function understand(said: string, habits: string[], today: string): Promise<Omit<TalkResult, "said">> {
+export function understand(said: string, habits: string[], today: string, language: Language): Promise<Omit<TalkResult, "said">> {
   const question = { role: "user" as const, content: JSON.stringify({ existing_habits: habits, they_said: said }) };
-  return ask([{ role: "system", content: INSTRUCTIONS }, ...EXAMPLES, question], (content) => readTalk(content, said, habits, today), 800);
+  return ask([{ role: "system", content: INSTRUCTIONS + talkIn(language) }, ...EXAMPLES, ...(language === "hi" ? HINDI_EXAMPLES : []), question], (content) => readTalk(content, said, habits, today, language), language === "en" ? 800 : 1600);
 }
 
 const NUDGE = `You are Boomerang, a warm, slightly cheeky friend who helps someone come back to a habit when they drift to an app.
@@ -116,15 +137,15 @@ const NUDGE_EXAMPLES: Message[] = [
 ];
 
 /** The next message in a nudge conversation. */
-export function nudge(context: { habit: string; tiny: string; note: string | null; app: string; chat: string[] }) {
-  return ask([{ role: "system", content: NUDGE }, ...NUDGE_EXAMPLES, { role: "user", content: JSON.stringify(context) }], readNudge, 200);
+export function nudge({ language, ...context }: { language: Language; habit: string; tiny: string; note: string | null; app: string; chat: string[] }) {
+  return ask([{ role: "system", content: language === "en" ? NUDGE : `${NUDGE}\nThe examples are in English, but write "reply" in ${inLanguage(language)}.` }, ...NUDGE_EXAMPLES, { role: "user", content: JSON.stringify(context) }], readNudge, language === "en" ? 200 : 500);
 }
 
 /** Bulbul: text to speech, as base64 MP3. */
-export async function speak(text: string) {
+export async function speak(text: string, language: Language) {
   const result = await client().textToSpeech.convert({
     text: text.slice(0, 300),
-    language_code: "en-IN",
+    language_code: `${language}-IN` as const,
     model: "bulbul:v4-flash",
     output_audio_codec: "mp3",
   });

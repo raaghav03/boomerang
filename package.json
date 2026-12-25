@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "db:migrate": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate"
+    "db:migrate": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate",
+    "translate": "node --env-file=.env.local --experimental-strip-types --no-warnings scripts/translate.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
